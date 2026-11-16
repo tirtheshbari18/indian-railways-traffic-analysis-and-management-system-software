@@ -190,6 +190,23 @@ docker-compose up --build
 
 ---
 
+### Option C: Zero-Friction Vercel Deployment
+
+The repository is configured for immediate deployment to Vercel:
+
+1. **Connect Repository**: Import `indian-railways-traffic-analysis-and-management-system-software` in your Vercel Dashboard.
+2. **Build Settings**:
+   - **Framework Preset**: `Vite` (auto-detected)
+   - **Root Directory**: `./` (or `frontend`)
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `frontend/dist` (or `dist` if root is `frontend`)
+3. **Environment Variables** *(optional)*:
+   - `VITE_API_URL`: URL of your deployed FastAPI backend (e.g. on Railway, Render, or Fly.io).
+   - If `VITE_API_URL` is omitted, the frontend automatically falls back to the embedded **Decision-Support Mock Engine & Seed Data**, giving you 100% interactive access to all features (Crossing Engine, Overtaking, Yard, Marey Diagram, Leaflet Map with time scrubber, Analytics) with zero API failures.
+4. **Click Deploy**: Vercel will build and deploy without errors. Both root-level and `frontend/` SPAs include route rewrites (`vercel.json`).
+
+---
+
 ## 5. Verification & Testing
 
 The platform includes comprehensive test suites covering crossing detection, overtaking identification, intermediate section extraction, duplicate train prevention, and REST endpoints.
