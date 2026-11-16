@@ -1,0 +1,11 @@
+{
+  "name": "indian-railways-traffic-analysis-and-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Indian Railways Traffic Analysis and Management Platform",
+  "scripts": {
+    "build": "npm --prefix frontend install && npm --prefix frontend run build",
+    "start": "npm --prefix frontend run preview",
+    "dev": "npm --prefix frontend run dev"
+  }
+}
