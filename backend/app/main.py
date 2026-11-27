@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.database import engine, Base, SessionLocal
 from app.services.seed_data import seed_database
 
-# Routers
+# Existing Routers
 from app.api.dashboard import router as dashboard_router
 from app.api.corridors import router as corridors_router
 from app.api.stations import router as stations_router
@@ -22,13 +22,20 @@ from app.api.analysis import router as analysis_router
 from app.api.reports import router as reports_router
 from app.api.imports import router as imports_router
 
+# Upgraded & New Feature Routers
+from app.api.zones import router as zones_router
+from app.api.distances import router as distances_router
+from app.api.platforms import router as platforms_router
+from app.api.live_status import router as live_status_router
+from app.api.admin import router as admin_router
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("railway_app")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: create tables and seed master data
-    logger.info("Initializing database schema...")
+    logger.info("Initializing Indian Railways database schema...")
     Base.metadata.create_all(bind=engine)
     
     db = SessionLocal()
@@ -38,13 +45,12 @@ async def lifespan(app: FastAPI):
         db.close()
     
     yield
-    # Shutdown logic if any
     logger.info("Railway traffic service shutting down.")
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.PROJECT_VERSION,
-    description="Enterprise Decision-Support and Simulation Platform for Indian Railways Traffic Analysis",
+    description="Enterprise Decision-Support, Comprehensive Database and Simulation Platform for Indian Railways Traffic Analysis",
     lifespan=lifespan
 )
 
@@ -57,7 +63,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# API Routers registration
+# Register API v1 routers
 app.include_router(dashboard_router, prefix=settings.API_V1_STR)
 app.include_router(corridors_router, prefix=settings.API_V1_STR)
 app.include_router(stations_router, prefix=settings.API_V1_STR)
@@ -72,14 +78,22 @@ app.include_router(analysis_router, prefix=settings.API_V1_STR)
 app.include_router(reports_router, prefix=settings.API_V1_STR)
 app.include_router(imports_router, prefix=settings.API_V1_STR)
 
+# New modules
+app.include_router(zones_router, prefix=settings.API_V1_STR)
+app.include_router(distances_router, prefix=settings.API_V1_STR)
+app.include_router(platforms_router, prefix=settings.API_V1_STR)
+app.include_router(live_status_router, prefix=settings.API_V1_STR)
+app.include_router(admin_router, prefix=settings.API_V1_STR)
+
 @app.get("/")
 def root():
     return {
         "system": settings.PROJECT_NAME,
         "version": settings.PROJECT_VERSION,
         "status": "OPERATIONAL",
+        "dataset_version": "IR-MASTER-2026.11",
         "docs_url": "/docs",
-        "disclaimer": "Decision-support and simulation system only. Does not issue movement authorities or operate interlocking."
+        "disclaimer": "Decision-support and simulation system only. Does not issue movement authorities or operate signalling and interlocking equipment."
     }
 
 @app.get("/health")

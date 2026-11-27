@@ -2,7 +2,7 @@ import React from 'react';
 import {
   Train, GitMerge, GitBranch, Warehouse,
   Clock, Map, BarChart3, Database, ShieldAlert, CheckCircle2,
-  Calendar, Layers
+  Calendar, Layers, Search, Compass, Radio, ShieldCheck, Building
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -12,17 +12,23 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
   const navItems = [
-    { id: 'dashboard', label: 'Main Dashboard', icon: BarChart3 },
-    { id: 'corridors', label: 'Corridors', icon: Layers },
+    { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
+    { id: 'search', label: 'Trains Between Stations', icon: Search, badge: 'BOR-DRD (44)' },
     { id: 'trains', label: 'Train Master', icon: Train },
+    { id: 'stations', label: 'Stations & Platforms', icon: Warehouse, badge: '311 PFs' },
+    { id: 'zones', label: '18 Zones & 71 Divisions', icon: Building, badge: '18 Zones' },
+    { id: 'distances', label: 'Distances & Chainage', icon: Compass },
+    { id: 'live', label: 'Live NTES Tracker', icon: Radio },
+    { id: 'map', label: 'Network Map', icon: Map, badge: '17 Layers' },
+    { id: 'corridors', label: 'Corridors', icon: Layers },
     { id: 'crossing', label: 'Crossing Engine', icon: GitMerge },
     { id: 'overtaking', label: 'Overtaking Module', icon: GitBranch },
     { id: 'yard', label: 'Station Yard', icon: Warehouse },
     { id: 'intermediate', label: 'Intermediate Section', icon: Map },
     { id: 'timeline', label: 'Traffic Timeline', icon: Clock },
-    { id: 'map', label: 'Network Map', icon: Map },
-    { id: 'analytics', label: 'Advanced Analytics', icon: BarChart3 },
-    { id: 'imports', label: 'Imports & Sources', icon: Database },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'admin', label: 'Admin & Diagnostics', icon: ShieldCheck },
+    { id: 'imports', label: 'Data Imports', icon: Database },
   ];
 
   return (
@@ -103,6 +109,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
                 <span>{item.label}</span>
+                {item.badge && (
+                  <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono font-bold ${
+                    isActive ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-800 text-slate-400'
+                  }`}>
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}

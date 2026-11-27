@@ -276,6 +276,65 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
         </div>
       </div>
 
+      {/* Quick Launch Shortcuts to Master Modules */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          onClick={() => onNavigateTab('search')}
+          className="bg-gradient-to-br from-slate-900 to-sky-950/70 p-4 rounded-xl border border-sky-800/60 hover:border-sky-500 text-left transition-all shadow-md group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider">Module 1 & 7</span>
+            <ArrowRight className="w-4 h-4 text-sky-400 group-hover:translate-x-1 transition-transform" />
+          </div>
+          <h4 className="text-sm font-bold text-white mt-1">Trains Between Stations</h4>
+          <p className="text-[11px] text-slate-400 mt-1">
+            44 services on Boisar–Dahanu, Train 22954 UP, 12h timings & intermediate halts.
+          </p>
+        </button>
+
+        <button
+          onClick={() => onNavigateTab('stations')}
+          className="bg-gradient-to-br from-slate-900 to-indigo-950/70 p-4 rounded-xl border border-indigo-800/60 hover:border-indigo-500 text-left transition-all shadow-md group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Module 3 & 4</span>
+            <ArrowRight className="w-4 h-4 text-indigo-400 group-hover:translate-x-1 transition-transform" />
+          </div>
+          <h4 className="text-sm font-bold text-white mt-1">Station Platform Inspector</h4>
+          <p className="text-[11px] text-slate-400 mt-1">
+            311 platforms, 4-level distinction (Physical, Scheduled, Announced, Confirmed).
+          </p>
+        </button>
+
+        <button
+          onClick={() => onNavigateTab('zones')}
+          className="bg-gradient-to-br from-slate-900 to-amber-950/70 p-4 rounded-xl border border-amber-800/60 hover:border-amber-500 text-left transition-all shadow-md group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Module 9</span>
+            <ArrowRight className="w-4 h-4 text-amber-400 group-hover:translate-x-1 transition-transform" />
+          </div>
+          <h4 className="text-sm font-bold text-white mt-1">18 Zones & 71 Divisions</h4>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Complete administrative directory with headquarters, route kms & electrification.
+          </p>
+        </button>
+
+        <button
+          onClick={() => onNavigateTab('map')}
+          className="bg-gradient-to-br from-slate-900 to-emerald-950/70 p-4 rounded-xl border border-emerald-800/60 hover:border-emerald-500 text-left transition-all shadow-md group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Module 5 & 8</span>
+            <ArrowRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-1 transition-transform" />
+          </div>
+          <h4 className="text-sm font-bold text-white mt-1">17-Layer Network Map</h4>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Leaflet GIS map with 17 toggles, track chainage & kinematic train scrubber.
+          </p>
+        </button>
+      </div>
+
       {/* Verification Status Overview Banner */}
       <div className="bg-slate-800/60 border border-slate-700/80 rounded-xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">

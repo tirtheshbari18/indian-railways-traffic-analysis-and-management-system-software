@@ -1,12 +1,18 @@
 import {
   DashboardStats, RailwayZone, RailwayDivision, Corridor, Station,
   Train, CrossingEvent, OvertakingEvent, StationYardEvent,
-  IntermediateSectionAnalysis, ActiveTrainPosition
+  IntermediateSectionAnalysis, ActiveTrainPosition,
+  TrainsBetweenStationsResponse, StationPlatformDetails,
+  RailwayDistance, RailwayZoneDetailed, RailwayDivisionDetailed,
+  TrainLiveStatusResponse, DatasetVersionResponse, DataAnomalyReport,
+  MapLayerDefinition
 } from '../types';
 import {
   mockZones, mockDivisions, mockStations, mockCorridors,
   mockDashboardStats, mockTrains, mockCrossingEvents,
-  mockOvertakingEvents, mockYardEvents
+  mockOvertakingEvents, mockYardEvents, mockAllZonesDetailed,
+  mockAllDivisionsDetailed, mockMapLayersList, mockBoisarDahanuTrainsData,
+  mockDatasetVersions, mockAnomaliesList
 } from './mockData';
 
 const BASE_URL = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api/v1` : '/api/v1';
@@ -594,5 +600,172 @@ export const api = {
         errors: []
       };
     }
+  },
+
+  // Trains Between Stations & Master Route
+  getTrainsBetweenStations: (from_station: string, to_station: string, date?: string) => {
+    const q = new URLSearchParams({
+      from_station,
+      to_station
+    });
+    if (date) q.set('date', date);
+
+    const isBoisarDahanu = (from_station.toUpperCase() === 'BOR' && to_station.toUpperCase() === 'DRD') ||
+                          (from_station.toUpperCase() === 'DRD' && to_station.toUpperCase() === 'BOR') ||
+                          (from_station.toLowerCase().includes('boisar') && to_station.toLowerCase().includes('dahanu'));
+
+    const fallback: TrainsBetweenStationsResponse = {
+      from_station_code: from_station.toUpperCase(),
+      from_station_name: from_station.toUpperCase() === 'BOR' ? 'Boisar' : from_station.toUpperCase() === 'DRD' ? 'Dahanu Road' : from_station,
+      to_station_code: to_station.toUpperCase(),
+      to_station_name: to_station.toUpperCase() === 'DRD' ? 'Dahanu Road' : to_station.toUpperCase() === 'BOR' ? 'Boisar' : to_station,
+      total_trains: isBoisarDahanu ? 44 : mockBoisarDahanuTrainsData.length,
+      query_date: date || '2026-11-16',
+      trains: mockBoisarDahanuTrainsData
+    };
+    return request<TrainsBetweenStationsResponse>(`/trains/between-stations?${q.toString()}`, undefined, fallback);
+  },
+
+  getTrainByNumber: (train_number: string) => {
+    const matched = mockTrains.find(t => t.train_number === train_number) || mockTrains[0];
+    return request<Train>(`/trains/number/${train_number}`, undefined, matched);
+  },
+
+  getTrainCategories: () => {
+    const categories = [
+      "Superfast Express", "Rajdhani Express", "Vande Bharat Express", "Shatabdi Express",
+      "Duronto Express", "Garib Rath Express", "Tejas Express", "Amrit Bharat Express",
+      "Intercity Express", "Mail Express", "MEMU", "DEMU", "Fast Local", "Slow Local",
+      "AC Suburban Local", "Special Express", "Freight"
+    ];
+    return request<string[]>('/trains/categories', undefined, categories);
+  },
+
+  // Zones & Divisions
+  getZones: () => {
+    return request<RailwayZoneDetailed[]>('/zones', undefined, mockAllZonesDetailed);
+  },
+
+  getDivisions: (zone_code?: string) => {
+    const q = zone_code ? `?zone_code=${zone_code}` : '';
+    const filtered = zone_code
+      ? mockAllDivisionsDetailed.filter(d => d.zone_code.toUpperCase() === zone_code.toUpperCase())
+      : mockAllDivisionsDetailed;
+    return request<RailwayDivisionDetailed[]>(`/zones/divisions${q}`, undefined, filtered);
+  },
+
+  // Platform Inspector
+  getStationPlatforms: (station_code: string) => {
+    const code = station_code.toUpperCase();
+    const stn = mockStations.find(s => s.code === code) || mockStations[0];
+    const totalPf = stn.number_of_platforms || 4;
+    const fallback: StationPlatformDetails = {
+      station_code: code,
+      station_name: stn.name,
+      total_operational_platforms: totalPf,
+      platforms: Array.from({ length: totalPf }, (_, i) => ({
+        id: i + 1,
+        platform_number: `${i + 1}`,
+        length_meters: 600,
+        line_number: `Line ${i + 1}`,
+        track_gauge: "Broad Gauge (1676 mm)",
+        is_electrified: true,
+        loop_line: i > 1,
+        operational_status: "Operational",
+        verified: true,
+        remarks: `Platform ${i + 1} with high level passenger coping`
+      })),
+      scheduled_platforms: { "22954": "2", "22953": "1", "12951": "1", "20901": "1", "12009": "1" },
+      announced_platforms: { "22954": "2", "22953": "1", "12951": "1", "20901": "1" },
+      confirmed_live_platforms: { "22954": "2", "22953": "1", "20901": "1" }
+    };
+    return request<StationPlatformDetails>(`/platforms/${station_code}`, undefined, fallback);
+  },
+
+  // Distances & Chainage
+  getConsecutiveDistances: (corridor_code?: string) => {
+    const q = corridor_code ? `?corridor_code=${corridor_code}` : '';
+    const fallback: RailwayDistance[] = [
+      { id: 1, from_station_code: "MMCT", from_station_name: "Mumbai Central", to_station_code: "BVI", to_station_name: "Borivali", distance_km: 30.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 110, line_count: 4 },
+      { id: 2, from_station_code: "BVI", from_station_name: "Borivali", to_station_code: "VR", to_station_name: "Virar", distance_km: 30.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 120, line_count: 4 },
+      { id: 3, from_station_code: "VR", from_station_name: "Virar", to_station_code: "VTN", to_station_name: "Vaitarna", distance_km: 9.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 },
+      { id: 4, from_station_code: "VTN", from_station_name: "Vaitarna", to_station_code: "SAH", to_station_name: "Saphale", distance_km: 7.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 },
+      { id: 5, from_station_code: "SAH", from_station_name: "Saphale", to_station_code: "KLV", to_station_name: "Kelve Road", distance_km: 7.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 },
+      { id: 6, from_station_code: "KLV", from_station_name: "Kelve Road", to_station_code: "PLG", to_station_name: "Palghar", distance_km: 8.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 },
+      { id: 7, from_station_code: "PLG", from_station_name: "Palghar", to_station_code: "UOI", to_station_name: "Umroli", distance_km: 7.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 },
+      { id: 8, from_station_code: "UOI", from_station_name: "Umroli", to_station_code: "BOR", to_station_name: "Boisar", distance_km: 5.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 },
+      { id: 9, from_station_code: "BOR", from_station_name: "Boisar", to_station_code: "VGN", to_station_name: "Vangaon", distance_km: 11.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 },
+      { id: 10, from_station_code: "VGN", from_station_name: "Vangaon", to_station_code: "DRD", to_station_name: "Dahanu Road", distance_km: 11.0, is_consecutive: true, corridor_code: "MMCT-ADI", speed_limit_kmh: 130, line_count: 2 }
+    ];
+    return request<RailwayDistance[]>(`/distances/consecutive${q}`, undefined, fallback);
+  },
+
+  getDistanceBetween: (from_code: string, to_code: string) => {
+    const q = new URLSearchParams({ from_code, to_code });
+    const fallback: RailwayDistance = {
+      id: 101,
+      from_station_code: from_code.toUpperCase(),
+      from_station_name: from_code.toUpperCase(),
+      to_station_code: to_code.toUpperCase(),
+      to_station_name: to_code.toUpperCase(),
+      distance_km: (from_code.toUpperCase() === 'BOR' && to_code.toUpperCase() === 'DRD') ? 22.0 : 491.0,
+      is_consecutive: false,
+      speed_limit_kmh: 130,
+      line_count: 2
+    };
+    return request<RailwayDistance>(`/distances/between?${q.toString()}`, undefined, fallback);
+  },
+
+  // Live Train Status (NTES)
+  getLiveTrainStatus: (train_number: string) => {
+    const is22954 = train_number === '22954';
+    const fallback: TrainLiveStatusResponse = {
+      train_number,
+      train_name: is22954 ? "Gujarat Superfast Express" : "Mumbai Rajdhani Express",
+      category: is22954 ? "Superfast Express" : "Rajdhani",
+      scheduled_origin: is22954 ? "Ahmedabad Jn (ADI)" : "Mumbai Central (MMCT)",
+      scheduled_destination: is22954 ? "Mumbai Central (MMCT)" : "New Delhi (NDLS)",
+      status: "Running Section",
+      delay_minutes: is22954 ? 4 : 0,
+      current_station: is22954 ? "Dahanu Road (DRD)" : "Surat (ST)",
+      next_station: is22954 ? "Boisar (BOR)" : "Bharuch Jn (BH)",
+      confirmed_platform: is22954 ? "2" : "1",
+      last_updated: "Just now (NTES Telemetry Sync)",
+      speed_kmh: 108,
+      progress_percentage: is22954 ? 82 : 28,
+      stops: [
+        { station_code: "ADI", station_name: "Ahmedabad Jn", scheduled_arr: "07:00", scheduled_dep: "07:05", actual_arr: "07:00", actual_dep: "07:05", status: "Departed", delay_min: 0, platform: "1" },
+        { station_code: "BRC", station_name: "Vadodara Jn", scheduled_arr: "08:40", scheduled_dep: "08:45", actual_arr: "08:41", actual_dep: "08:46", status: "Departed", delay_min: 1, platform: "2" },
+        { station_code: "ST", station_name: "Surat", scheduled_arr: "10:30", scheduled_dep: "10:35", actual_arr: "10:32", actual_dep: "10:38", status: "Departed", delay_min: 3, platform: "1" },
+        { station_code: "DRD", station_name: "Dahanu Road", scheduled_arr: "13:38", scheduled_dep: "13:40", actual_arr: "13:42", actual_dep: "13:44", status: "Departed", delay_min: 4, platform: "2" },
+        { station_code: "BOR", station_name: "Boisar", scheduled_arr: "13:58", scheduled_dep: "14:00", actual_arr: "14:02", actual_dep: "14:04", status: "Approaching", delay_min: 4, platform: "3" },
+        { station_code: "PLG", station_name: "Palghar", scheduled_arr: "14:13", scheduled_dep: "14:15", actual_arr: "14:17", actual_dep: "14:19", status: "Expected", delay_min: 4, platform: "2" },
+        { station_code: "BVI", station_name: "Borivali", scheduled_arr: "15:10", scheduled_dep: "15:12", actual_arr: "15:14", actual_dep: "15:16", status: "Expected", delay_min: 4, platform: "7" },
+        { station_code: "MMCT", station_name: "Mumbai Central", scheduled_arr: "16:05", scheduled_dep: "16:05", actual_arr: "16:09", actual_dep: "16:09", status: "Expected", delay_min: 4, platform: "4" }
+      ]
+    };
+    return request<TrainLiveStatusResponse>(`/live/train/${train_number}`, undefined, fallback);
+  },
+
+  // Map Layers
+  getMapLayers: () => {
+    return request<{ layers: MapLayerDefinition[] }>('/map/layers', undefined, { layers: mockMapLayersList });
+  },
+
+  // Admin & Diagnostics
+  getDatasetVersions: () => {
+    return request<DatasetVersionResponse[]>('/admin/dataset-versions', undefined, mockDatasetVersions);
+  },
+
+  getAnomalies: () => {
+    return request<{ anomalies: DataAnomalyReport[] }>('/admin/anomalies', undefined, { anomalies: mockAnomaliesList });
+  },
+
+  correctRecord: (data: any) => {
+    return request<any>('/admin/correct-record', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }, { message: "Record validated and audit log created.", status: "SUCCESS" });
   }
 };

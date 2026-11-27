@@ -59,6 +59,32 @@ export const NetworkMapView: React.FC<NetworkMapViewProps> = ({ initialCorridorI
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [activeTrains, setActiveTrains] = useState<ActiveTrainPosition[]>([]);
   const [timeStr, setTimeStr] = useState<string>('09:00');
+  const [showLayerPanel, setShowLayerPanel] = useState<boolean>(false);
+
+  // 17 Layers state
+  const [layerVisibility, setLayerVisibility] = useState<Record<string, boolean>>({
+    layer_zones: true,
+    layer_divisions: false,
+    layer_mainlines: true,
+    layer_branchlines: false,
+    layer_stations: true,
+    layer_junctions: true,
+    layer_terminals: true,
+    layer_yards: false,
+    layer_cabins: false,
+    layer_track_sections: false,
+    layer_electrification: true,
+    layer_line_counts: true,
+    layer_bridges_tunnels: false,
+    layer_speed_restrictions: false,
+    layer_signals: false,
+    layer_live_trains: true,
+    layer_mileposts: false
+  });
+
+  const toggleLayer = (layerId: string) => {
+    setLayerVisibility(prev => ({ ...prev, [layerId]: !prev[layerId] }));
+  };
 
   const timerRef = useRef<any>(null);
 
@@ -181,21 +207,91 @@ export const NetworkMapView: React.FC<NetworkMapViewProps> = ({ initialCorridorI
             </select>
           </div>
 
-          <div className="flex items-center space-x-4 text-[11px] text-slate-400">
-            <span className="flex items-center space-x-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white"></span>
-              <span>Major Junction Station</span>
-            </span>
-            <span className="flex items-center space-x-1.5">
-              <span className="w-2 h-2 rounded-full bg-sky-400 border border-white"></span>
-              <span>Intermediate Station</span>
-            </span>
-            <span className="flex items-center space-x-1.5">
-              <span className="w-3 h-3 rounded bg-indigo-600"></span>
-              <span>Vande Bharat Rake</span>
-            </span>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setShowLayerPanel(!showLayerPanel)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 border transition-all ${
+                showLayerPanel
+                  ? 'bg-sky-600 text-white border-sky-400'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>17 Network Layers</span>
+            </button>
+
+            <div className="flex items-center space-x-4 text-[11px] text-slate-400">
+              <span className="flex items-center space-x-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white"></span>
+                <span>Major Junction</span>
+              </span>
+              <span className="flex items-center space-x-1.5">
+                <span className="w-2 h-2 rounded-full bg-sky-400 border border-white"></span>
+                <span>Station</span>
+              </span>
+              <span className="flex items-center space-x-1.5">
+                <span className="w-3 h-3 rounded bg-indigo-600"></span>
+                <span>Vande Bharat</span>
+              </span>
+            </div>
           </div>
         </div>
+
+        {/* 17 Layer Toggle Panel */}
+        {showLayerPanel && (
+          <div className="mt-4 pt-4 border-t border-slate-700/60 bg-slate-900/90 p-4 rounded-xl border border-slate-700">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-black uppercase text-white tracking-wider flex items-center space-x-2">
+                <Layers className="w-4 h-4 text-sky-400" />
+                <span>Multi-Layer Indian Railways GIS Engine (17 Layers)</span>
+              </span>
+              <span className="text-[11px] text-slate-400">
+                Toggle layers to control cartographic visibility
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 text-xs">
+              {[
+                { id: "layer_zones", label: "18 Zones", desc: "Zonal borders" },
+                { id: "layer_divisions", label: "71 Divisions", desc: "Divisional territories" },
+                { id: "layer_mainlines", label: "Main Trunk Lines", desc: "Double/Quad broad gauge" },
+                { id: "layer_branchlines", label: "Branch Lines", desc: "Secondary loops & links" },
+                { id: "layer_stations", label: "Passenger Stations", desc: "Ground-truth stations" },
+                { id: "layer_junctions", label: "Railway Junctions", desc: "Track interchange points" },
+                { id: "layer_terminals", label: "Terminals", desc: "Origin/Terminating yards" },
+                { id: "layer_yards", label: "Marshalling Yards", desc: "Freight & shunting necks" },
+                { id: "layer_cabins", label: "Signal Cabins", desc: "Route relay cabins" },
+                { id: "layer_track_sections", label: "Block Sections", desc: "Automatic block zones" },
+                { id: "layer_electrification", label: "25kV AC Electrification", desc: "OHE traction lines" },
+                { id: "layer_line_counts", label: "Line Counts", desc: "Single/Double/4-lines" },
+                { id: "layer_bridges_tunnels", label: "Bridges & Tunnels", desc: "Creek bridges & Ghats" },
+                { id: "layer_speed_restrictions", label: "Speed Limits (PSR)", desc: "Caution order zones" },
+                { id: "layer_signals", label: "MACL Signals", desc: "Colour light signals" },
+                { id: "layer_live_trains", label: "Live Telemetry Trains", desc: "Active GPS & WTT" },
+                { id: "layer_mileposts", label: "Track Chainage", desc: "Rail km mileposts" }
+              ].map((layer) => {
+                const isActive = layerVisibility[layer.id];
+                return (
+                  <button
+                    key={layer.id}
+                    onClick={() => toggleLayer(layer.id)}
+                    className={`p-2 rounded-lg border text-left transition-all ${
+                      isActive
+                        ? 'bg-sky-950/80 border-sky-500 text-white'
+                        : 'bg-slate-800/40 border-slate-700/60 text-slate-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[11px] truncate">{layer.label}</span>
+                      <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-sky-400' : 'bg-slate-600'}`} />
+                    </div>
+                    <span className="text-[9px] text-slate-400 block truncate mt-0.5">{layer.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Leaflet Map Container */}

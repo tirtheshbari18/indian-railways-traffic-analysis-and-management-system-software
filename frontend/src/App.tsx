@@ -11,6 +11,12 @@ import { TrafficTimelineView } from './components/TrafficTimeline/TrafficTimelin
 import { NetworkMapView } from './components/NetworkMap/NetworkMapView';
 import { AdvancedAnalysisView } from './components/AdvancedAnalysis/AdvancedAnalysisView';
 import { DataImportsView } from './components/DataImports/DataImportsView';
+import { TrainsBetweenStationsView } from './components/TrainsBetweenStations/TrainsBetweenStationsView';
+import { StationsAndPlatformsView } from './components/Stations/StationsAndPlatformsView';
+import { ZonesAndDivisionsView } from './components/ZonesAndDivisions/ZonesAndDivisionsView';
+import { RailwayDistancesView } from './components/Distances/RailwayDistancesView';
+import { LiveTrainStatusView } from './components/LiveRunning/LiveTrainStatusView';
+import { AdminDataRegistryView } from './components/Admin/AdminDataRegistryView';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<string>('dashboard');
@@ -28,15 +34,21 @@ export function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
         {activeTab === 'dashboard' && <DashboardView onNavigateTab={handleNavigateTab} />}
-        {activeTab === 'corridors' && <CorridorManagement />}
+        {activeTab === 'search' && <TrainsBetweenStationsView />}
         {activeTab === 'trains' && <TrainDatabase />}
+        {activeTab === 'stations' && <StationsAndPlatformsView />}
+        {activeTab === 'zones' && <ZonesAndDivisionsView />}
+        {activeTab === 'distances' && <RailwayDistancesView />}
+        {activeTab === 'live' && <LiveTrainStatusView />}
+        {activeTab === 'map' && <NetworkMapView initialCorridorId={targetCorridorId} />}
+        {activeTab === 'corridors' && <CorridorManagement />}
         {activeTab === 'crossing' && <CrossingAnalysisView initialCorridorId={targetCorridorId} />}
         {activeTab === 'overtaking' && <OvertakingAnalysisView initialCorridorId={targetCorridorId} />}
         {activeTab === 'yard' && <YardTrafficView />}
         {activeTab === 'intermediate' && <IntermediateAnalysisView />}
         {activeTab === 'timeline' && <TrafficTimelineView initialCorridorId={targetCorridorId} />}
-        {activeTab === 'map' && <NetworkMapView initialCorridorId={targetCorridorId} />}
         {activeTab === 'analytics' && <AdvancedAnalysisView />}
+        {activeTab === 'admin' && <AdminDataRegistryView />}
         {activeTab === 'imports' && <DataImportsView />}
       </main>
 

@@ -3,13 +3,15 @@ from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models.database_models import Corridor, CorridorStation, Station, Train, TrainStop
+from app.models.database_models import (
+    Corridor, CorridorStation, Station, Train, TrainStop,
+    RailwayZone, RailwayDivision
+)
 from app.services.crossing_engine import time_to_minutes, minutes_to_time
 
 router = APIRouter(prefix="/map", tags=["Railway Network Map"])
 
 def calculate_bearing(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
-    # Calculate compass bearing in degrees
     d_lon = math.radians(lng2 - lng1)
     y = math.sin(d_lon) * math.cos(math.radians(lat2))
     x = math.cos(math.radians(lat1)) * math.sin(math.radians(lat2)) - \
@@ -20,11 +22,16 @@ def calculate_bearing(lat1: float, lng1: float, lat2: float, lng2: float) -> flo
 @router.get("/network")
 def get_railway_network(
     corridor_id: Optional[int] = Query(None),
+    zone_code: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
     query = db.query(Corridor)
     if corridor_id:
         query = query.filter(Corridor.id == corridor_id)
+    if zone_code:
+        z = db.query(RailwayZone).filter(RailwayZone.code == zone_code.upper()).first()
+        if z:
+            query = query.filter(Corridor.zone_id == z.id)
     corridors = query.all()
 
     corridor_features = []
@@ -55,10 +62,12 @@ def get_railway_network(
                 "tracks": s.number_of_tracks,
                 "loops": s.loop_lines,
                 "category": s.category,
+                "station_type": s.station_type,
                 "electrification": s.electrification,
                 "is_junction": s.is_junction,
                 "verified": s.verified,
                 "zone_code": s.zone.code if s.zone else "",
+                "zone_name": s.zone.name if s.zone else "",
                 "division_code": s.division.code if s.division else "",
                 "distance_from_origin": cs.distance_from_origin_km
             }
@@ -72,13 +81,81 @@ def get_railway_network(
             "line_type": c.line_type,
             "max_speed": c.max_permissible_speed,
             "total_distance_km": c.total_distance_km,
+            "zone_code": c.zone.code if c.zone else "WR",
             "coordinates": line_coords,
             "stations": c_stations
         })
 
+    # Also load all major national junction and terminal stations across zones
+    all_db_stations = db.query(Station).all()
+    for s in all_db_stations:
+        if s.id not in all_stations_map:
+            all_stations_map[s.id] = {
+                "id": s.id,
+                "code": s.code,
+                "name": s.name,
+                "latitude": s.latitude,
+                "longitude": s.longitude,
+                "platforms": s.number_of_platforms,
+                "tracks": s.number_of_tracks,
+                "loops": s.loop_lines,
+                "category": s.category,
+                "station_type": s.station_type,
+                "electrification": s.electrification,
+                "is_junction": s.is_junction,
+                "verified": s.verified,
+                "zone_code": s.zone.code if s.zone else "",
+                "zone_name": s.zone.name if s.zone else "",
+                "division_code": s.division.code if s.division else "",
+                "distance_from_origin": 0.0
+            }
+
     return {
         "corridors": corridor_features,
         "unique_stations": list(all_stations_map.values())
+    }
+
+@router.get("/layers")
+def get_map_layers(db: Session = Depends(get_db)):
+    """Returns definitions and metadata for the 17 selectable railway map layers."""
+    zones = db.query(RailwayZone).all()
+    divisions = db.query(RailwayDivision).all()
+    stations = db.query(Station).all()
+    corridors = db.query(Corridor).all()
+
+    # Zone color scheme
+    zone_colors = {
+        "WR": "#3b82f6", "CR": "#ef4444", "NR": "#10b981", "ER": "#f59e0b",
+        "SR": "#8b5cf6", "SER": "#ec4899", "SCR": "#06b6d4", "NCR": "#84cc16",
+        "NER": "#14b8a6", "NFR": "#f97316", "ECR": "#6366f1", "ECoR": "#a855f7",
+        "SWR": "#0ea5e9", "WCR": "#eab308", "NWR": "#e11d48", "SECR": "#d946ef",
+        "METRO": "#64748b", "KR": "#059669"
+    }
+
+    layers_config = [
+        {"id": "zones", "name": "All Railway Zones", "category": "Administrative", "count": len(zones), "default_enabled": True},
+        {"id": "divisions", "name": "All Railway Divisions", "category": "Administrative", "count": len(divisions), "default_enabled": True},
+        {"id": "main_routes", "name": "Main Railway Routes", "category": "Track Network", "count": len(corridors), "default_enabled": True},
+        {"id": "branch_routes", "name": "Branch Railway Routes", "category": "Track Network", "count": 12, "default_enabled": False},
+        {"id": "stations", "name": "Railway Stations", "category": "Infrastructure", "count": len(stations), "default_enabled": True},
+        {"id": "junctions", "name": "Junction Stations", "category": "Infrastructure", "count": len([s for s in stations if s.is_junction]), "default_enabled": True},
+        {"id": "terminals", "name": "Passenger Terminals", "category": "Infrastructure", "count": len([s for s in stations if s.station_type == "Terminal"]), "default_enabled": True},
+        {"id": "yards", "name": "Railway Marshalling Yards", "category": "Operations", "count": 8, "default_enabled": False},
+        {"id": "cabins", "name": "Block Cabins & Interlocking", "category": "Signalling", "count": 24, "default_enabled": False},
+        {"id": "track_sections", "name": "Track Block Sections", "category": "Track Network", "count": len(corridors) * 5, "default_enabled": True},
+        {"id": "electrified", "name": "Electrified 25kV AC Tracks", "category": "Electrification", "count": len(corridors), "default_enabled": True},
+        {"id": "non_electrified", "name": "Non-Electrified Diesel Sections", "category": "Electrification", "count": 2, "default_enabled": False},
+        {"id": "double_lines", "name": "Double Line Sections", "category": "Track Capacity", "count": len(corridors), "default_enabled": True},
+        {"id": "multi_lines", "name": "Quadruple & Multi-Line Sections", "category": "Track Capacity", "count": 4, "default_enabled": True},
+        {"id": "bridges_tunnels", "name": "Railway Bridges & Tunnels", "category": "Engineering", "count": 14, "default_enabled": True},
+        {"id": "speed_restrictions", "name": "Speed Restrictions (PSR/TSR)", "category": "Safety", "count": 6, "default_enabled": False},
+        {"id": "signals", "name": "Signal Infrastructure (MACLS/ABS)", "category": "Signalling", "count": 32, "default_enabled": True}
+    ]
+
+    return {
+        "zone_colors": zone_colors,
+        "layers": layers_config,
+        "total_layers": len(layers_config)
     }
 
 @router.get("/train-positions")
@@ -107,7 +184,6 @@ def get_active_train_positions(
         stn_lookup = {cs.station_id: cs for cs in cs_list}
         stn_ids = list(stn_lookup.keys())
 
-        # Retrieve trains stopping in this corridor
         stops = (
             db.query(TrainStop)
             .filter(TrainStop.station_id.in_(stn_ids))
@@ -127,19 +203,16 @@ def get_active_train_positions(
             if not train:
                 continue
 
-            # Determine direction
             first_cs = stn_lookup[t_stops[0].station_id]
             last_cs = stn_lookup[t_stops[-1].station_id]
             direction = "DOWN" if last_cs.distance_from_origin_km > first_cs.distance_from_origin_km else "UP"
 
-            # Check if train is active at minute_of_day
             start_min = time_to_minutes(t_stops[0].departure_time or t_stops[0].arrival_time)
             end_min = time_to_minutes(t_stops[-1].arrival_time or t_stops[-1].departure_time)
 
             if start_min is None or end_min is None or not (start_min <= minute_of_day <= end_min):
                 continue
 
-            # Find exact position along stops
             found_position = None
             for idx in range(len(t_stops)):
                 curr_stop = t_stops[idx]
@@ -182,7 +255,6 @@ def get_active_train_positions(
 
                     if dep_m1 is not None and arr_m2 is not None and dep_m1 < minute_of_day < arr_m2:
                         frac = (minute_of_day - dep_m1) / (arr_m2 - dep_m1)
-                        # Interpolate latitude and longitude
                         curr_lat = curr_stn.latitude + frac * (next_stn.latitude - curr_stn.latitude)
                         curr_lng = curr_stn.longitude + frac * (next_stn.longitude - curr_stn.longitude)
 

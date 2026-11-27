@@ -242,3 +242,169 @@ export interface ActiveTrainPosition {
   is_halted: boolean;
   verification_status: string;
 }
+
+export interface TrainsBetweenStationsItem {
+  train_number: string;
+  train_name: string;
+  train_category: string;
+  from_station_code: string;
+  from_station_name: string;
+  from_arrival: string;
+  from_departure: string;
+  from_day: number;
+  from_platform: string;
+  to_station_code: string;
+  to_station_name: string;
+  to_arrival: string;
+  to_departure: string;
+  to_day: number;
+  to_platform: string;
+  distance_km: number;
+  duration_minutes: number;
+  duration_formatted: string;
+  intermediate_stops_count: number;
+  operating_days: string;
+  running_days_formatted: string;
+  intermediate_stops: Array<{
+    station_code: string;
+    station_name: string;
+    arrival: string;
+    departure: string;
+    halt_duration_minutes: number;
+    distance_km: number;
+    platform: string;
+  }>;
+}
+
+export interface TrainsBetweenStationsResponse {
+  from_station_code: string;
+  from_station_name: string;
+  to_station_code: string;
+  to_station_name: string;
+  total_trains: number;
+  query_date?: string;
+  trains: TrainsBetweenStationsItem[];
+}
+
+export interface StationPlatform {
+  id: number;
+  station_id?: number;
+  platform_number: string;
+  length_meters?: number;
+  line_number?: string;
+  track_gauge: string;
+  is_electrified: boolean;
+  loop_line: boolean;
+  operational_status: string;
+  verified: boolean;
+  remarks?: string;
+}
+
+export interface StationPlatformDetails {
+  station_code: string;
+  station_name: string;
+  total_operational_platforms: number;
+  platforms: StationPlatform[];
+  scheduled_platforms: Record<string, string>;
+  announced_platforms: Record<string, string>;
+  confirmed_live_platforms: Record<string, string>;
+}
+
+export interface RailwayDistance {
+  id: number;
+  from_station_code: string;
+  from_station_name: string;
+  to_station_code: string;
+  to_station_name: string;
+  distance_km: number;
+  is_consecutive: boolean;
+  corridor_code?: string;
+  speed_limit_kmh?: number;
+  line_count?: number;
+}
+
+export interface RailwayZoneDetailed {
+  id: number;
+  code: string;
+  name: string;
+  hindi_name?: string;
+  headquarters: string;
+  route_km: number;
+  electrification_percentage: number;
+  divisions_count: number;
+  divisions?: Array<{
+    id: number;
+    code: string;
+    name: string;
+    headquarters?: string;
+  }>;
+}
+
+export interface RailwayDivisionDetailed {
+  id: number;
+  code: string;
+  name: string;
+  zone_code: string;
+  headquarters?: string;
+  stations_count?: number;
+}
+
+export interface TrainLiveStatusResponse {
+  train_number: string;
+  train_name: string;
+  category: string;
+  scheduled_origin: string;
+  scheduled_destination: string;
+  status: string;
+  delay_minutes: number;
+  current_station: string;
+  next_station: string;
+  confirmed_platform: string;
+  last_updated: string;
+  speed_kmh: number;
+  progress_percentage: number;
+  stops: Array<{
+    station_code: string;
+    station_name: string;
+    scheduled_arr: string;
+    scheduled_dep: string;
+    actual_arr: string;
+    actual_dep: string;
+    status: 'Departed' | 'At Station' | 'Approaching' | 'Expected';
+    delay_min: number;
+    platform: string;
+  }>;
+}
+
+export interface DatasetVersionResponse {
+  id: number;
+  dataset_name: string;
+  version_tag: string;
+  records_count: number;
+  source_origin: string;
+  verification_status: string;
+  release_date: string;
+  is_active: boolean;
+}
+
+export interface DataAnomalyReport {
+  id: number;
+  anomaly_type: string;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO' | string;
+  description: string;
+  entity_type: string;
+  entity_identifier: string;
+  detected_at: string;
+  resolution_state: string;
+}
+
+export interface MapLayerDefinition {
+  id: string;
+  name: string;
+  layer_type: string;
+  description: string;
+  is_active: boolean;
+  default_visible: boolean;
+  items_count: number;
+}
+
